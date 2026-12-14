@@ -1,0 +1,4 @@
+(/.*)?                                                           u:object_r:vendor_file:s0
+/bin/poweroffalarm                                               u:object_r:poweroffalarm_exec:s0
+/etc(/.*)?                                                       u:object_r:vendor_configs_file:s0
+/priv-app(/.*)?                                                  u:object_r:vendor_app_file:s0

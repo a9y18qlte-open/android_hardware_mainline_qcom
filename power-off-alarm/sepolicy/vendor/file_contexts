@@ -1,0 +1,7 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+/data/vendor/qcom_poweroffalarm(/.*)?		u:object_r:poweroffalarm_data_file:s0
+/dev/socket/poweroffalarm			u:object_r:poweroffalarm_socket:s0

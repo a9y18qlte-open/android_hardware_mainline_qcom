@@ -1,0 +1,6 @@
+{
+    "name": "org.mainline.qcom.poweroffalarm",
+    "version": 1,
+    "bootstrap": true,
+    "supportsRebootlessUpdate": true
+}

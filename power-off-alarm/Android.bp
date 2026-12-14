@@ -1,0 +1,68 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "poweroffalarm",
+    srcs: [
+        "daemon/AlarmStore.cpp",
+        "daemon/Daemon.cpp",
+        "daemon/RtcDevice.cpp",
+        "daemon/RtcSchedule.cpp",
+        "daemon/main.cpp",
+    ],
+    local_include_dirs: ["daemon"],
+    shared_libs: [
+        "libbase",
+        "libcutils",
+        "liblog",
+    ],
+    vendor: true,
+}
+
+cc_test {
+    name: "poweroffalarm_test",
+    host_supported: true,
+    srcs: [
+        "daemon/RtcSchedule.cpp",
+        "daemon/RtcSchedule_test.cpp",
+    ],
+    local_include_dirs: ["daemon"],
+}
+
+prebuilt_etc {
+    name: "poweroffalarm.rc",
+    src: "poweroffalarm.rc",
+    installable: false,
+}
+
+android_app {
+    name: "PowerOffAlarmQcom",
+    srcs: ["app/src/**/*.kt"],
+    resource_dirs: ["app/res"],
+    manifest: "app/AndroidManifest.xml",
+    sdk_version: "current",
+    privileged: true,
+    optimize: {
+        proguard_flags_files: ["app/proguard.flags"],
+    },
+    apex_available: ["org.mainline.qcom.poweroffalarm"],
+}
+
+apex {
+    name: "org.mainline.qcom.poweroffalarm",
+    manifest: "apex_manifest.json",
+    androidManifest: "apex_AndroidManifest.xml",
+    file_contexts: "apex_file_contexts",
+    key: "com.android.hardware.key",
+    certificate: ":com.android.hardware.certificate",
+    updatable: false,
+    vendor: true,
+
+    binaries: ["poweroffalarm"],
+    apps: ["PowerOffAlarmQcom"],
+    prebuilts: ["poweroffalarm.rc"],
+
+    overrides: ["poweroffalarm"],
+}

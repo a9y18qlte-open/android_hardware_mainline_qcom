@@ -1,0 +1,23 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+type poweroffalarm, domain;
+type poweroffalarm_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(poweroffalarm)
+
+allow poweroffalarm rtc_device:chr_file rw_file_perms;
+allow poweroffalarm kmsg_device:chr_file w_file_perms;
+allow poweroffalarm self:capability2 wake_alarm;
+r_dir_file(poweroffalarm, sysfs_rtc);
+
+set_prop(poweroffalarm, powerctl_prop)
+get_prop(poweroffalarm, vendor_alarm_prop)
+
+allow poweroffalarm poweroffalarm_data_file:dir rw_dir_perms;
+allow poweroffalarm poweroffalarm_data_file:file create_file_perms;
+
+allow poweroffalarm poweroffalarm_socket:sock_file write;
+allow poweroffalarm self:unix_stream_socket { accept bind create getattr getopt listen read setattr setopt write };

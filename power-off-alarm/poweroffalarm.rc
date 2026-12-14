@@ -1,0 +1,24 @@
+on post-fs-data
+    mkdir /data/vendor/qcom_poweroffalarm 0770 system system
+
+# DeskClock client connects here. Mode is world-accessible because the
+# client is an app uid; SELinux limits who may connect.
+service vendor.poweroffalarm /apex/org.mainline.qcom.poweroffalarm/bin/poweroffalarm serve
+    class hal
+    user system
+    group system
+    capabilities WAKE_ALARM
+    socket poweroffalarm stream 666 system system
+
+on property:apex.org.mainline.qcom.poweroffalarm.ready=true
+    start vendor.poweroffalarm
+
+# class charger starts only in charger mode. Do not start this from the
+# apex-ready trigger: that fires during a normal boot.
+service vendor.poweroffalarm-charger /apex/org.mainline.qcom.poweroffalarm/bin/poweroffalarm wait
+    class charger
+    user system
+    group system
+    capabilities WAKE_ALARM
+    file /dev/kmsg w
+    oneshot

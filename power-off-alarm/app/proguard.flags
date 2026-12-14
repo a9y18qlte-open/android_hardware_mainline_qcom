@@ -1,0 +1,2 @@
+# Instantiated by name from the manifest.
+-keep class com.qualcomm.qti.poweroffalarm.PowerOffAlarmReceiver { *; }
