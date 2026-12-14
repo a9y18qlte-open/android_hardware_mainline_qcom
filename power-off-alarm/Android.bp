@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
+// Allow downstream devices to use this component without including the other components in qcom namespace.
+soong_namespace {
+}
+
 cc_binary {
     name: "poweroffalarm",
     srcs: [
