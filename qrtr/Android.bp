@@ -1,5 +1,6 @@
 cc_library {
     name: "libqrtr",
+    stem: "libqrtr_mainline",
     vendor: true,
     srcs: [
         "lib/logging.c",
