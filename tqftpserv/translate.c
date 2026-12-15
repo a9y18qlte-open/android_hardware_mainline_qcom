@@ -21,6 +21,8 @@
 #define READONLY_PATH	"/readonly/firmware/image/"
 #define READWRITE_PATH	"/readwrite/"
 #define UPDATES_DIR	"updates/"
+#define READONLY_VENDOR_PATH		"/readonly/vendor/firmware/"
+#define READONLY_VENDOR_MNT_PATH	"/readonly/vendor/firmware_mnt/image/"
 
 #ifndef ANDROID
 #define FIRMWARE_BASE	"/lib/firmware/"
@@ -195,20 +197,72 @@ static int translate_readwrite(const char *file, int flags)
 	return fd;
 }
 
+static int sanitize_path(const char *path)
+{
+	const char *p = path;
+
+	if (*p == '/')
+		p++;
+
+	while (*p) {
+		if (*p == '/')
+			return -1;
+
+		if (p[0] == '.' && p[1] == '.' &&
+		    (p[2] == '/' || p[2] == '\0'))
+			return -1;
+
+		p = strchr(p, '/');
+		if (!p)
+			break;
+		p++;
+	}
+
+	return 0;
+}
+
+static int translate_vendor_firmware(const char *file)
+{
+	char path[PATH_MAX];
+	int fd;
+
+	fd = translate_readonly(file);
+	if (fd >= 0)
+		return fd;
+
+	if (strlen(FIRMWARE_BASE) + strlen(file) + 1 > sizeof(path))
+		return -1;
+
+	strcpy(path, FIRMWARE_BASE);
+	strcat(path, file);
+
+	return open_maybe_compressed(path);
+}
+
 /**
  * translate_open() - open file after translating path
  *
-
  * Strips /readonly/firmware/image and search among remoteproc firmware.
+ * Strips /readonly/vendor/firmware/ and /readonly/vendor/firmware_mnt/image/
+ * and searches remoteproc firmware (falling back to FIRMWARE_BASE).
  * Replaces /readwrite with a temporary directory.
-
  */
 int translate_open(const char *path, int flags)
 {
+	if (sanitize_path(path) < 0) {
+		fprintf(stderr, "path traversal attempt rejected: %s\n", path);
+		errno = EACCES;
+		return -1;
+	}
+
 	if (!strncmp(path, READONLY_PATH, strlen(READONLY_PATH)))
 		return translate_readonly(path + strlen(READONLY_PATH));
 	else if (!strncmp(path, READWRITE_PATH, strlen(READWRITE_PATH)))
 		return translate_readwrite(path + strlen(READWRITE_PATH), flags);
+	else if (!strncmp(path, READONLY_VENDOR_MNT_PATH, strlen(READONLY_VENDOR_MNT_PATH)))
+		return translate_vendor_firmware(path + strlen(READONLY_VENDOR_MNT_PATH));
+	else if (!strncmp(path, READONLY_VENDOR_PATH, strlen(READONLY_VENDOR_PATH)))
+		return translate_vendor_firmware(path + strlen(READONLY_VENDOR_PATH));
 
 	fprintf(stderr, "invalid path %s, rejecting\n", path);
 	errno = ENOENT;

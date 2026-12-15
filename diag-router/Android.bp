@@ -1,0 +1,36 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "diag-router",
+    vendor: true,
+    srcs: [
+        "router/app_cmds.c",
+        "router/circ_buf.c",
+        "router/common_cmds.c",
+        "router/diag.c",
+        "router/diag_cntl.c",
+        "router/dm.c",
+        "router/hdlc.c",
+        "router/masks.c",
+        "router/mbuf.c",
+        "router/peripheral.c",
+        "router/peripheral-qrtr.c",
+        "router/router.c",
+        "router/socket.c",
+        "router/uart.c",
+        "router/unix.c",
+        "router/usb.c",
+        "router/util.c",
+        "router/watch.c",
+    ],
+    cflags: [
+        "-DHAS_LIBQRTR=1",
+        "-Wall",
+        "-Wno-error",
+        "-Wno-unused-parameter",
+    ],
+    shared_libs: ["libqrtr"],
+}

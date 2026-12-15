@@ -158,8 +158,18 @@ found:
 
 		snprintf(fspath, pathlen, "%s/%s%s", storage_dir, file, slot_suffix);
 		ret = fd_open(rmtfd, fspath, part);
-		if (ret)
-			return NULL;
+		if (ret) {
+			/* Samsung devices have no fsg partition; provide a zeroed RO shadow buffer */
+			if (storage_read_only && strcmp(part->partlabel, "fsg") == 0) {
+				size_t fsg_len = 2 * 1024 * 1024;
+				rmtfd->shadow_buf = calloc(1, fsg_len);
+				if (!rmtfd->shadow_buf)
+					return NULL;
+				rmtfd->shadow_len = fsg_len;
+			} else {
+				return NULL;
+			}
+		}
 	}
 
 	rmtfd->node = node;
