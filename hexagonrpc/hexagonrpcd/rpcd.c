@@ -135,12 +135,29 @@ static void print_usage(const char *argv0)
 	printf("Usage: %s [options] -f DEVICE\n\n", argv0);
 	printf("Server for FastRPC remote procedure calls from Qualcomm DSPs\n\n"
 	       "Options:\n"
+	       "\t-a\t\tAttach to audiopd\n"
 	       "\t-c SHELL\t\tCreate a new pd running the specified ELF\n"
 	       "\t-d DSP\t\tDSP name (default: "")\n"
 	       "\t-f DEVICE\tFastRPC device node to attach to\n"
 	       "\t-p PROGRAM\tRun client program with shared file descriptor\n"
 	       "\t-R DIR\t\tRoot directory of served files (default: /usr/share/qcom/)\n"
 	       "\t-s\t\tAttach to sensorspd\n");
+}
+
+/*
+ * The audio PD is started by the DSP itself. It takes the memory region that
+ * the kernel reserves for it as its heap, and loads codecs from the files.
+ */
+static int attach_audiopd(int fd)
+{
+	static const char name[] = "audiopd";
+	struct fastrpc_init_create_static init = {
+		.namelen = sizeof(name),
+		.memlen = 0,
+		.name = (__u64) (uintptr_t) name,
+	};
+
+	return ioctl(fd, FASTRPC_IOCTL_INIT_CREATE_STATIC, &init);
 }
 
 static int create_shell_pd(int fd, const char *create_shell)
@@ -418,6 +435,7 @@ int main(int argc, char* argv[])
 	size_t n_progs = 0;
 	int fd, ret, opt;
 	bool attach_sns = false;
+	bool attach_audio = false;
 
 	progs = malloc(sizeof(const char *) * argc);
 	if (progs == NULL) {
@@ -435,8 +453,11 @@ int main(int argc, char* argv[])
 	if (guessed_device_dir != NULL)
 		device_dir = guessed_device_dir;
 
-	while ((opt = getopt(argc, argv, "c:d:f:p:R:s")) != -1) {
+	while ((opt = getopt(argc, argv, "ac:d:f:p:R:s")) != -1) {
 		switch (opt) {
+			case 'a':
+				attach_audio = true;
+				break;
 			case 'c':
 				create_shell = optarg;
 				break;
@@ -467,7 +488,9 @@ int main(int argc, char* argv[])
 		goto err_free_pids;
 	}
 
-	printf("Starting %s (%s) on %s\n", argv[0], attach_sns? "INIT_ATTACH_SNS": "INIT_ATTACH", fastrpc_node);
+	printf("Starting %s (%s) on %s\n", argv[0],
+	       attach_audio ? "INIT_CREATE_STATIC" :
+	       attach_sns ? "INIT_ATTACH_SNS" : "INIT_ATTACH", fastrpc_node);
 
 	fd = open(fastrpc_node, O_RDWR);
 	if (fd < 0) {
@@ -475,7 +498,9 @@ int main(int argc, char* argv[])
 		goto err_free_pids;
 	}
 
-	if (attach_sns)
+	if (attach_audio)
+		ret = attach_audiopd(fd);
+	else if (attach_sns)
 		ret = ioctl(fd, FASTRPC_IOCTL_INIT_ATTACH_SNS, NULL);
 	else if (create_shell != NULL)
 		ret = create_shell_pd(fd, create_shell);

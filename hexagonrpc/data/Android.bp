@@ -1,4 +1,11 @@
 prebuilt_etc {
+    name: "hexagonrpcd-adsp-audiopd.rc",
+    src: "hexagonrpcd-adsp-audiopd.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
     name: "hexagonrpcd-adsp-rootpd.rc",
     src: "hexagonrpcd-adsp-rootpd.rc",
     sub_dir: "init",
