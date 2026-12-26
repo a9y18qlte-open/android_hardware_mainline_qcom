@@ -18,6 +18,7 @@ the actions, or the extra. DeskClock hardcodes them.
 
 ## Rules
 
+- This component supports both downstream and mainline kernels intentionally.
 - The app does not open the RTC or `/mnt/vendor/persist`. The daemon does
   the RTC ioctl. A coredomain app cannot be given the persist file.
 - Program the RTC from the wall-clock delta added to the RTC's own
@@ -38,8 +39,18 @@ the actions, or the extra. DeskClock hardcodes them.
   require `CAP_WAKE_ALARM` for the ioctl. `CLOCK_REALTIME_ALARM` still does,
   so the charger waiter keeps the capability.
 - The socket mode is 666 because the client is an app uid. SELinux is
-  what limits the connection. Do not switch the client to a binder HAL
-  domain just to avoid that.
+  what limits the connection. To get rid of socket communication,
+  create and use an new stable AIDL interface named
+  `vendor.mainline.qcom.poweroffalarm`.
+- `poweroffalarm_app` must be allowed to find `app_api_service`.
+  `app_domain()` does not grant that. Without it,
+  `ActivityThread.attach` crashes and the receiver never runs.
+- The app is `levelFrom=all`, so its process has MLS categories and the
+  daemon is `s0`. `poweroffalarm` is `mlstrustedsubject` and
+  `poweroffalarm_socket` is `mlstrustedobject`. Do not drop either, and
+  do not make the app `mlstrustedsubject`.
+- Clearing the RTC alarm must pass a valid `rtc_time` with `enabled`
+  clear. A zeroed `rtc_time` is `EINVAL` in the RTC core.
 
 ## Paths
 
